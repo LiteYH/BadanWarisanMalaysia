@@ -15,6 +15,7 @@ const Processing = () => {
     try {
       const capturedAudio = sessionStorage.getItem("capturedAudio");
       const malayText = sessionStorage.getItem("malayText");
+      const voiceType = sessionStorage.getItem("voiceType") || "clone";
 
       if (!capturedAudio || !malayText) {
         throw new Error("Missing audio or text data");
@@ -22,19 +23,17 @@ const Processing = () => {
 
       setProcessingStatus("Converting your audio...");
 
-      // Convert base64 to blob
-      const base64Response = await fetch(capturedAudio);
-      const blob = await base64Response.blob();
-
-      // Create FormData
+      // Create FormData for text-to-speech
       const formData = new FormData();
-      formData.append("audio_file", blob, "voice_sample.webm");
       formData.append("text", malayText);
+      formData.append("voice_type", voiceType);
 
-      setProcessingStatus("Generating voice with Chatterbox...");
+      const voiceTypeText = voiceType === "clone" ? "your cloned voice" : 
+                           voiceType === "female" ? "Yasmin (female) voice" : "Osman (male) voice";
+      setProcessingStatus(`Generating voice using ${voiceTypeText}...`);
 
       // Send to backend
-      const response = await fetch("http://localhost:8000/api/voice-clone", {
+      const response = await fetch("http://localhost:8000/api/text-to-speech", {
         method: "POST",
         body: formData,
       });
