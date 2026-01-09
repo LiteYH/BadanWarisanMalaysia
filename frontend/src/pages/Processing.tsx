@@ -11,6 +11,111 @@ const Processing = () => {
   const [processingStatus, setProcessingStatus] = useState("Processing...");
 
   // --- LOGIC SECTION (UNTOUCHED) ---
+  const processPhotoMemento = useCallback(async () => {
+    console.log("processPhotoMemento called");
+    try {
+      const capturedImage = sessionStorage.getItem("capturedImage");
+      const heritageStyle = sessionStorage.getItem("heritageStyle");
+
+      console.log("capturedImage:", capturedImage ? "exists" : "missing");
+      console.log("heritageStyle:", heritageStyle);
+
+      if (!capturedImage || !heritageStyle) {
+        throw new Error("Missing photo or style data");
+      }
+
+      setProcessingStatus("Preparing your photo...");
+
+      // Convert base64 to blob
+      const response = await fetch(capturedImage);
+      const blob = await response.blob();
+
+      console.log("Blob created:", blob.size, "bytes");
+
+      // Create FormData
+      const formData = new FormData();
+      formData.append("photo", blob, "photo.jpg");
+      formData.append("style", heritageStyle);
+
+      setProcessingStatus(`Enhancing with ${heritageStyle} heritage style...`);
+
+      console.log("Sending request to backend...");
+
+      // Send to backend with longer timeout
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 120000); // 2 minutes timeout
+
+      try {
+        const apiResponse = await fetch("http://localhost:8000/api/photo/enhance", {
+          method: "POST",
+          body: formData,
+          signal: controller.signal,
+        });
+
+        clearTimeout(timeoutId);
+        console.log("Backend response status:", apiResponse.status);
+
+        if (!apiResponse.ok) {
+          const errorData = await apiResponse.json();
+          console.error("Backend error:", errorData);
+          throw new Error(errorData.detail || "Photo enhancement failed");
+        }
+
+        const result = await apiResponse.json();
+        console.log("Enhancement result:", result);
+        
+        if (result.success && result.output_filename) {
+          setProcessingStatus("Downloading enhanced photo...");
+          
+          // Download the enhanced photo
+          const downloadResponse = await fetch(
+            `http://localhost:8000/api/photo/download/${result.output_filename}`
+          );
+          
+          if (!downloadResponse.ok) {
+            throw new Error("Failed to download enhanced photo");
+          }
+          
+          const enhancedBlob = await downloadResponse.blob();
+          
+          // Convert to base64 for storage
+          const reader = new FileReader();
+          const enhancedDataUrl = await new Promise<string>((resolve) => {
+            reader.onloadend = () => resolve(reader.result as string);
+            reader.readAsDataURL(enhancedBlob);
+          });
+          
+          // Store the enhanced photo
+          sessionStorage.setItem("enhancedImage", enhancedDataUrl);
+          sessionStorage.setItem("enhancedFilename", result.output_filename);
+          
+          setProcessingStatus("Complete! Redirecting...");
+          
+          setTimeout(() => {
+            navigate("/result");
+          }, 1000);
+        } else {
+          throw new Error("Enhancement response invalid");
+        }
+      } catch (fetchError) {
+        clearTimeout(timeoutId);
+        throw fetchError;
+      }
+
+    } catch (error) {
+      console.error("Processing error:", error);
+      toast({
+        variant: "destructive",
+        title: "Processing Error",
+        description: error instanceof Error ? error.message : "Failed to enhance photo. Please try again.",
+      });
+      
+      setTimeout(() => {
+        navigate("/capture");
+      }, 2000);
+    }
+  }, [navigate, toast]);
+
   const processAudioMemento = useCallback(async () => {
     try {
       const capturedAudio = sessionStorage.getItem("capturedAudio");
@@ -75,9 +180,14 @@ const Processing = () => {
   }, [navigate, toast]);
 
   useEffect(() => {
+    console.log("Processing page mounted");
     const mementoType = sessionStorage.getItem("mementoType");
+    console.log("mementoType from sessionStorage:", mementoType);
     
-    if (mementoType === "audio") {
+    if (mementoType === "photo") {
+      console.log("Calling processPhotoMemento");
+      processPhotoMemento();
+    } else if (mementoType === "audio") {
       processAudioMemento();
     } else {
       // Simulate AI processing time for other types
@@ -86,7 +196,7 @@ const Processing = () => {
       }, 3000);
       return () => clearTimeout(timer);
     }
-  }, [navigate, processAudioMemento]);
+  }, [navigate, processPhotoMemento, processAudioMemento]);
   // --------------------------------
 
   return (

@@ -25,6 +25,9 @@ class Settings(BaseSettings):
         "http://localhost:8081"
     ]
     
+    # Google Gemini API
+    GEMINI_API_KEY: str = ""
+    
     # Database (optional, for future use)
     # DATABASE_URL: str | None = None
     
