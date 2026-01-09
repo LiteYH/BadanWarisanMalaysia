@@ -1,6 +1,7 @@
 """
 Voice cloning API routes using Coqui TTS XTTS v2 for real voice cloning
 Fallback to edge-tts if voice cloning fails
+Includes automatic translation to Malay for any input language
 """
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 from fastapi.responses import FileResponse
@@ -11,6 +12,7 @@ from pathlib import Path
 import logging
 import asyncio
 import edge_tts
+from deep_translator import GoogleTranslator
 
 # Setup logging
 logging.basicConfig(level=logging.INFO)
@@ -36,15 +38,55 @@ def get_voice_system():
         logger.info("Voice cloning system ready!")
     return voice_system
 
+def translate_to_malay(text: str) -> dict:
+    """
+    Translate text to Malay if it's not already in Malay
+    Returns dict with original_text, translated_text, source_language, and was_translated
+    """
+    try:
+        # Detect language (using a simple approach - try to translate and see if it changes)
+        # deep-translator doesn't have auto-detect, so we'll try translating from auto to Malay
+        translator = GoogleTranslator(source='auto', target='ms')
+        translated_text = translator.translate(text)
+        
+        # Check if text was actually translated (if same, probably already Malay)
+        was_translated = translated_text.strip() != text.strip()
+        
+        if was_translated:
+            logger.info(f"Text was translated to Malay")
+            logger.info(f"Original: {text[:50]}...")
+            logger.info(f"Translated: {translated_text[:50]}...")
+        else:
+            logger.info("Text appears to already be in Malay or very similar, no translation needed")
+        
+        return {
+            "original_text": text,
+            "translated_text": translated_text,
+            "source_language": "auto-detected",
+            "was_translated": was_translated
+        }
+        
+    except Exception as e:
+        logger.warning(f"Translation failed: {str(e)}, using original text")
+        # If translation fails, assume it's already in Malay or use original
+        return {
+            "original_text": text,
+            "translated_text": text,
+            "source_language": "unknown",
+            "was_translated": False,
+            "error": str(e)
+        }
+
 @router.post("/text-to-speech")
 async def text_to_speech(
-    text: str = Form(..., description="Text in Malay to be spoken"),
+    text: str = Form(..., description="Text in any language to be spoken"),
     voice_type: str = Form("female", description="Voice type: 'male', 'female', or 'clone'")
 ):
     """
-    Generate text-to-speech with professional Malay voices or voice cloning
+    Generate text-to-speech with professional Malay voices
+    Automatically translates input text to Malay if needed
     
-    - **text**: Text in Malay to be spoken
+    - **text**: Text in any language (will be auto-translated to Malay)
     - **voice_type**: Voice type to use ('male', 'female', or 'clone')
         - 'male': Uses Edge-TTS Osman (Malaysian male voice)
         - 'female': Uses Edge-TTS Yasmin (Malaysian female voice)
@@ -54,6 +96,13 @@ async def text_to_speech(
     try:
         logger.info(f"Received text-to-speech request with text: {text[:50]}...")
         logger.info(f"Voice type selected: {voice_type}")
+        
+        # Translate text to Malay if needed
+        translation_result = translate_to_malay(text)
+        malay_text = translation_result["translated_text"]
+        
+        if translation_result["was_translated"]:
+            logger.info(f"Text translated from {translation_result['source_language']} to Malay")
         
         # Create temporary directory for processing
         temp_dir = tempfile.mkdtemp()
@@ -77,7 +126,8 @@ async def text_to_speech(
             logger.warning(f"Unknown voice type '{voice_type}', defaulting to female voice")
         
         logger.info(f"Using Edge-TTS voice: {voice}")
-        communicate = edge_tts.Communicate(text, voice)
+        logger.info(f"Generating speech for Malay text: {malay_text[:50]}...")
+        communicate = edge_tts.Communicate(malay_text, voice)
         await communicate.save(output_audio_path)
         result_path = output_audio_path
         
