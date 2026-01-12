@@ -23,7 +23,8 @@ soundfile
 # Translation
 deep-translator
 
-# Google Generative AI for image enhancement
+# Google Generative AI for image enhancement and video generation
+google-genai>=0.2.0
 google-generativeai
 Pillow
 

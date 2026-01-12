@@ -8,6 +8,7 @@ import About from "./pages/About";
 import Capture from "./pages/Capture";
 import PhotoUpload from "./pages/PhotoUpload";
 import VideoCapture from "./pages/VideoCapture";
+import VideoMemento from "./pages/VideoMemento";
 import AudioCapture from "./pages/AudioCapture";
 import Processing from "./pages/Processing";
 import Result from "./pages/Result";
@@ -26,6 +27,7 @@ const App = () => (
           <Route path="/about" element={<About />} />
           <Route path="/capture" element={<PhotoUpload />} />
           <Route path="/video-capture" element={<VideoCapture />} />
+          <Route path="/video-memento" element={<VideoMemento />} />
           <Route path="/audio-capture" element={<AudioCapture />} />
           <Route path="/processing" element={<Processing />} />
           <Route path="/result" element={<Result />} />

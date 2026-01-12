@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
-from app.api.routes import health, items, voice_clone, photo_memento
+from app.api.routes import health, items, voice_clone, photo_memento, video_memento
 
 # Create FastAPI application instance
 app = FastAPI(
@@ -30,6 +30,7 @@ app.include_router(health.router, tags=["Health"])
 app.include_router(items.router, prefix="/api", tags=["Items"])
 app.include_router(voice_clone.router, prefix="/api", tags=["Voice Clone"])
 app.include_router(photo_memento.router, prefix="/api", tags=["Photo Memento"])
+app.include_router(video_memento.router, prefix="/api", tags=["Video Memento"])
 
 
 @app.get("/")

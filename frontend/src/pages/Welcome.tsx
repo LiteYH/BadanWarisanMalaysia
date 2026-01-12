@@ -14,12 +14,19 @@ const Welcome = () => {
       description: "Create your heritage-style AI portrait with batik and songket elements",
       path: "/capture" 
     },
+    // {
+    //   // CHANGED: Points to your PNG file
+    //   iconSrc: "/video.png",
+    //   title: "Video Memento",
+    //   description: "Star in an AI short inspired by Malaysian folklore and cultural narratives",
+    //   path: "/video-capture" 
+    // },
     {
-      // CHANGED: Points to your PNG file
+      // NEW: AI Video Generation
       iconSrc: "/video.png",
-      title: "Video Memento",
-      description: "Star in an AI short inspired by Malaysian folklore and cultural narratives",
-      path: "/video-capture" 
+      title: "AI Video Generation",
+      description: "Transform your photos into AI-generated videos celebrating Malaysian heritage",
+      path: "/video-memento" 
     },
     {
       // CHANGED: Points to your PNG file
