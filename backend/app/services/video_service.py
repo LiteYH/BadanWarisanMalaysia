@@ -6,6 +6,7 @@ import json
 import time
 import base64
 import asyncio
+import logging
 from typing import Optional, List, Dict, Any
 from pathlib import Path
 from PIL import Image
@@ -15,6 +16,7 @@ from google.genai import types
 from fastapi import UploadFile, HTTPException
 
 from app.core.config import settings
+from app.services.cloudinary_service import get_cloudinary_service
 from app.schemas.video_memento import (
     SafetyCheckResult, 
     SafetyStatus, 
@@ -22,6 +24,8 @@ from app.schemas.video_memento import (
     VideoStyle
 )
 
+# Logger
+logger = logging.getLogger(__name__)
 
 # Create Gemini client
 client = genai.Client(api_key=settings.GEMINI_API_KEY)
@@ -283,7 +287,7 @@ OR
         self, 
         image_data: bytes, 
         prompt: str, 
-        duration: int = 10,
+        duration: int = 4,
         style: VideoStyle = VideoStyle.CINEMATIC
     ) -> Dict[str, Any]:
         """
@@ -324,13 +328,16 @@ OR
                 mime_type='image/jpeg'
             )
             
-            # Generate video with Veo 3.1
-            print(f"Starting Veo 3 video generation with prompt: {prompt}")
+            # Generate video with Veo 3 Fast (cheapest at $0.10/second)
+            print(f"Starting Veo 3 Fast video generation with prompt: {prompt}")
             
             operation = client.models.generate_videos(
-                model="veo-3.1-generate-preview",
+                model="veo-3.0-fast-generate-001",
                 prompt=prompt,
                 image=image_input,
+                config=types.GenerateVideosConfig(             # Corrected class name (plural)
+                    duration_seconds=4,                        # Set duration to 4s (Options: 4, 6, 8)    
+                )
             )
             
             # Poll the operation status until the video is ready
@@ -383,21 +390,39 @@ OR
             video_filename = f"veo3_video_{timestamp}.mp4"
             video_path = output_dir / video_filename
             
-            # Download and save the video
+            # Download and save the video temporarily
             print(f"Downloading generated video...")
             client.files.download(file=video.video)
             video.video.save(str(video_path))
             
+            # Upload to Cloudinary
+            cloudinary_service = get_cloudinary_service()
+            upload_result = cloudinary_service.upload_video(
+                video_path=str(video_path),
+                public_id=f"veo3_{timestamp}",
+                folder="smart-memento/videos",
+                tags=["veo3", "generated", "heritage"]
+            )
+            
+            cloudinary_url = upload_result["url"]
+            
+            # Delete local file after upload
+            try:
+                os.remove(video_path)
+                logger.info(f"Cleaned up local video file: {video_path}")
+            except Exception as e:
+                logger.warning(f"Failed to delete local video file: {e}")
+            
             generation_time = time.time() - start_time
             
             print(f"Video generated successfully in {generation_time:.2f} seconds")
-            print(f"Video saved to: {video_path}")
+            print(f"Video uploaded to Cloudinary: {cloudinary_url}")
             
             return {
                 "success": True,
                 "description": f"Generated {duration}-second video with Gemini Veo 3",
-                "video_url": f"/api/video-memento/videos/{video_filename}",
-                "video_path": str(video_path),
+                "video_url": cloudinary_url,
+                "public_id": upload_result["public_id"],
                 "generation_time": generation_time,
                 "prompt_used": prompt
             }

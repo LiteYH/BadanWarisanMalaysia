@@ -7,9 +7,11 @@ import io
 import os
 import logging
 from pathlib import Path
-from typing import Tuple
+from typing import Tuple, Optional
+import uuid
 
 from app.core.config import settings
+from app.services.cloudinary_service import get_cloudinary_service
 
 logger = logging.getLogger(__name__)
 
@@ -78,16 +80,17 @@ class PhotoEnhancementService:
         """Get information about all available heritage styles"""
         return [self.get_style_info(style) for style in self.STYLE_PROMPTS.keys()]
     
-    async def enhance_photo(self, image_bytes: bytes, style: str) -> Tuple[bytes, str]:
+    async def enhance_photo(self, image_bytes: bytes, style: str) -> Tuple[bytes, str, str]:
         """
         Enhance a photo with the specified Malaysian heritage style using Gemini 2.5 Flash Image
+        and upload to Cloudinary
         
         Args:
             image_bytes: The original photo as bytes
             style: The heritage style to apply ('chinese', 'malay', or 'indian')
         
         Returns:
-            Tuple of (enhanced_image_bytes, style_name)
+            Tuple of (enhanced_image_bytes, style_name, cloudinary_url)
         """
         if style not in self.STYLE_PROMPTS:
             raise ValueError(f"Invalid style: {style}. Choose from: {list(self.STYLE_PROMPTS.keys())}")
@@ -165,38 +168,54 @@ class PhotoEnhancementService:
             enhanced_image.save(output_buffer, format='JPEG', quality=95)
             enhanced_bytes = output_buffer.getvalue()
             
+            # Upload to Cloudinary
+            cloudinary_service = get_cloudinary_service()
+            unique_id = f"{style}_{uuid.uuid4().hex[:8]}"
+            
+            upload_result = cloudinary_service.upload_image(
+                image_bytes=enhanced_bytes,
+                public_id=unique_id,
+                folder="smart-memento/photos",
+                tags=["enhanced", style, "heritage"]
+            )
+            
+            cloudinary_url = upload_result["url"]
+            
             logger.info(f"Successfully enhanced photo with {style_data['name']} style")
-            return enhanced_bytes, style_data["name"]
+            logger.info(f"Uploaded to Cloudinary: {cloudinary_url}")
+            return enhanced_bytes, style_data["name"], cloudinary_url
             
         except Exception as e:
             logger.error(f"Error enhancing photo: {str(e)}", exc_info=True)
             raise Exception(f"Failed to enhance photo: {str(e)}")
     
-    def save_enhanced_photo(self, image_bytes: bytes, output_path: str) -> str:
+    def delete_photo(self, public_id: str) -> bool:
         """
-        Save the enhanced photo to disk
+        Delete a photo from Cloudinary
         
         Args:
-            image_bytes: The enhanced photo as bytes
-            output_path: Path to save the file
+            public_id: The Cloudinary public ID of the photo to delete
         
         Returns:
-            The path where the file was saved
+            True if deletion was successful
         """
         try:
-            # Create output directory if it doesn't exist
-            os.makedirs(os.path.dirname(output_path), exist_ok=True)
+            cloudinary_service = get_cloudinary_service()
+            success = cloudinary_service.delete_resource(public_id, resource_type="image")
             
-            # Save the image
-            with open(output_path, 'wb') as f:
-                f.write(image_bytes)
+            if success:
+                logger.info(f"Photo deleted from Cloudinary: {public_id}")
+            else:
+                logger.warning(f"Failed to delete photo from Cloudinary: {public_id}")
             
-            logger.info(f"Enhanced photo saved to: {output_path}")
-            return output_path
+            return success
             
         except Exception as e:
-            logger.error(f"Error saving enhanced photo: {str(e)}")
-            raise Exception(f"Failed to save enhanced photo: {str(e)}")
+            logger.error(f"Error deleting photo: {str(e)}")
+            return False
+    
+    # Note: save_enhanced_photo method is deprecated - Cloudinary handles storage now
+    # Kept for backwards compatibility if needed
 
 
 # Global service instance

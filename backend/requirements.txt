@@ -28,6 +28,9 @@ google-genai>=0.2.0
 google-generativeai
 Pillow
 
+# Cloud storage for images and videos
+cloudinary
+
 # REAL Voice Cloning (requires Python 3.11 or lower)
 # COMMENTED OUT FOR PYTHON 3.13 - Voice cloning features disabled
 # If you need voice cloning, please use Python 3.11 or lower

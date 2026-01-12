@@ -2,11 +2,7 @@
 Photo Memento API routes for heritage-style photo enhancement
 """
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
-from fastapi.responses import FileResponse, JSONResponse
-import os
-import tempfile
-import uuid
-from pathlib import Path
+from fastapi.responses import JSONResponse
 import logging
 from typing import List
 
@@ -20,10 +16,6 @@ from app.services.photo_service import get_photo_service
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
-
-# Create temp directory for storing enhanced photos
-TEMP_DIR = Path(tempfile.gettempdir()) / "smart_memento_photos"
-TEMP_DIR.mkdir(exist_ok=True)
 
 
 @router.get("/photo/styles", response_model=List[StyleInfoResponse])
@@ -102,23 +94,21 @@ async def enhance_photo(
         # Get the photo enhancement service
         service = get_photo_service()
         
-        # Enhance the photo
+        # Enhance the photo (returns bytes, style_name, and cloudinary_url)
         logger.info(f"Enhancing photo with {style.value} style")
-        enhanced_bytes, style_name = await service.enhance_photo(photo_bytes, style.value)
+        enhanced_bytes, style_name, cloudinary_url = await service.enhance_photo(photo_bytes, style.value)
         
-        # Generate unique filename
-        file_extension = photo.filename.split('.')[-1] if '.' in photo.filename else 'jpg'
-        output_filename = f"enhanced_{style.value}_{uuid.uuid4().hex[:8]}.{file_extension}"
-        output_path = TEMP_DIR / output_filename
-        
-        # Save the enhanced photo
-        service.save_enhanced_photo(enhanced_bytes, str(output_path))
+        # Extract public_id from URL for potential deletion
+        # URL format: https://res.cloudinary.com/{cloud_name}/image/upload/v{version}/{folder}/{public_id}.jpg
+        public_id = cloudinary_url.split('/')[-1].split('.')[0]  # Get filename without extension
+        full_public_id = f"smart-memento/photos/{public_id}"
         
         return PhotoEnhanceResponse(
             success=True,
             message=f"Photo enhanced with {style_name} style",
             style=style.value,
-            output_filename=output_filename
+            photo_url=cloudinary_url,
+            public_id=full_public_id
         )
         
     except ValueError as e:
@@ -132,58 +122,25 @@ async def enhance_photo(
         )
 
 
-@router.get("/photo/download/{filename}")
-async def download_enhanced_photo(filename: str):
+@router.delete("/photo/cleanup/{public_id:path}")
+async def cleanup_photo(public_id: str):
     """
-    Download an enhanced photo
+    Delete a photo from Cloudinary
     
     Args:
-        filename: The filename of the enhanced photo to download
-    
-    Returns:
-        The enhanced photo file
-    """
-    try:
-        file_path = TEMP_DIR / filename
-        
-        if not file_path.exists():
-            raise HTTPException(status_code=404, detail="Enhanced photo not found")
-        
-        return FileResponse(
-            path=file_path,
-            media_type="image/jpeg",
-            filename=filename,
-            headers={
-                "Content-Disposition": f"attachment; filename={filename}"
-            }
-        )
-        
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Error downloading photo: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Failed to download photo: {str(e)}")
-
-
-@router.delete("/photo/cleanup/{filename}")
-async def cleanup_photo(filename: str):
-    """
-    Delete a temporary enhanced photo
-    
-    Args:
-        filename: The filename of the photo to delete
+        public_id: The Cloudinary public_id of the photo to delete (e.g., smart-memento/photos/chinese_abc123)
     
     Returns:
         Success message
     """
     try:
-        file_path = TEMP_DIR / filename
+        service = get_photo_service()
+        success = service.delete_photo(public_id)
         
-        if file_path.exists():
-            os.remove(file_path)
-            return {"success": True, "message": f"Photo {filename} deleted successfully"}
+        if success:
+            return {"success": True, "message": f"Photo deleted successfully from Cloudinary"}
         else:
-            raise HTTPException(status_code=404, detail="Photo not found")
+            raise HTTPException(status_code=404, detail="Photo not found or already deleted")
         
     except HTTPException:
         raise

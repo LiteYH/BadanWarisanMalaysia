@@ -25,7 +25,8 @@ class PhotoEnhanceResponse(BaseModel):
     success: bool
     message: str
     style: str
-    output_filename: str | None = None
+    photo_url: str  # Cloudinary URL
+    public_id: str | None = None  # Cloudinary public ID for deletion
     
     class Config:
         from_attributes = True

@@ -64,16 +64,14 @@ const Processing = () => {
         const result = await apiResponse.json();
         console.log("Enhancement result:", result);
         
-        if (result.success && result.output_filename) {
-          setProcessingStatus("Downloading enhanced photo...");
+        if (result.success && result.photo_url) {
+          setProcessingStatus("Fetching enhanced photo from cloud...");
           
-          // Download the enhanced photo
-          const downloadResponse = await fetch(
-            `http://localhost:8000/api/photo/download/${result.output_filename}`
-          );
+          // Fetch the enhanced photo from Cloudinary
+          const downloadResponse = await fetch(result.photo_url);
           
           if (!downloadResponse.ok) {
-            throw new Error("Failed to download enhanced photo");
+            throw new Error("Failed to fetch enhanced photo from Cloudinary");
           }
           
           const enhancedBlob = await downloadResponse.blob();
@@ -85,9 +83,10 @@ const Processing = () => {
             reader.readAsDataURL(enhancedBlob);
           });
           
-          // Store the enhanced photo
+          // Store the enhanced photo and Cloudinary info
           sessionStorage.setItem("enhancedImage", enhancedDataUrl);
-          sessionStorage.setItem("enhancedFilename", result.output_filename);
+          sessionStorage.setItem("enhancedPhotoUrl", result.photo_url);
+          sessionStorage.setItem("enhancedPublicId", result.public_id || "");
           
           setProcessingStatus("Complete! Redirecting...");
           
@@ -95,7 +94,7 @@ const Processing = () => {
             navigate("/result");
           }, 1000);
         } else {
-          throw new Error("Enhancement response invalid");
+          throw new Error("Enhancement response invalid - missing photo_url");
         }
       } catch (fetchError) {
         clearTimeout(timeoutId);

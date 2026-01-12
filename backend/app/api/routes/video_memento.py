@@ -2,9 +2,8 @@
 API routes for video memento generation
 """
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, BackgroundTasks
-from fastapi.responses import JSONResponse, FileResponse
+from fastapi.responses import JSONResponse
 from typing import Optional
-from pathlib import Path
 import time
 
 from app.services.video_service import video_service
@@ -65,7 +64,7 @@ async def validate_prompt(prompt: str = Form(...)):
 async def generate_video(
     image: UploadFile = File(..., description="Image file for video generation"),
     prompt: str = Form(..., min_length=5, max_length=500, description="Video generation prompt"),
-    duration: int = Form(10, ge=10, le=20, description="Video duration in seconds"),
+    duration: int = Form(4, ge=4, le=10, description="Video duration in seconds"),
     style: VideoStyle = Form(VideoStyle.CINEMATIC, description="Video style preset")
 ):
     """
@@ -74,7 +73,7 @@ async def generate_video(
     Args:
         image: Uploaded image file
         prompt: User prompt for video generation
-        duration: Video duration (10-20 seconds)
+        duration: Video duration (4-10 seconds)
         style: Video style preset
         
     Returns:
@@ -147,29 +146,7 @@ async def health_check():
             "prompt_suggestions": True,
             "safety_validation": True,
             "video_generation": True,
-            "veo3_enabled": True
+            "veo3_enabled": True,
+            "cloudinary_storage": True
         }
     }
-
-
-@router.get("/videos/{video_filename}")
-async def serve_video(video_filename: str):
-    """
-    Serve generated video files
-    
-    Args:
-        video_filename: Name of the video file
-        
-    Returns:
-        Video file response
-    """
-    video_path = Path("generated_videos") / video_filename
-    
-    if not video_path.exists():
-        raise HTTPException(status_code=404, detail="Video not found")
-    
-    return FileResponse(
-        path=str(video_path),
-        media_type="video/mp4",
-        filename=video_filename
-    )

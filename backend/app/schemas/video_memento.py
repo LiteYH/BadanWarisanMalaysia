@@ -24,7 +24,7 @@ class SafetyStatus(str, Enum):
 class VideoGenerationRequest(BaseModel):
     """Request schema for video generation"""
     prompt: str = Field(..., min_length=5, max_length=500, description="User prompt for video generation")
-    duration: int = Field(10, ge=10, le=20, description="Video duration in seconds")
+    duration: int = Field(4, ge=4, le=10, description="Video duration in seconds")
     style: Optional[VideoStyle] = Field(VideoStyle.CINEMATIC, description="Video style preset")
     
     @field_validator('prompt')

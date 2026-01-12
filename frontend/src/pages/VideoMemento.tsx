@@ -40,7 +40,7 @@ const VideoMemento = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>("");
   const [prompt, setPrompt] = useState<string>("");
-  const [duration, setDuration] = useState<number>(10);
+  const [duration, setDuration] = useState<number>(4);
   const [selectedStyle, setSelectedStyle] = useState<VideoStyle>("cinematic");
   const [suggestions, setSuggestions] = useState<PromptSuggestion[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -402,16 +402,16 @@ const VideoMemento = () => {
                   </Label>
                   <Slider
                     id="duration"
-                    min={10}
-                    max={20}
-                    step={5}
+                    min={4}
+                    max={10}
+                    step={1}
                     value={[duration]}
                     onValueChange={(value) => setDuration(value[0])}
                     className="mt-3"
                   />
                   <div className="flex justify-between text-xs text-muted-foreground mt-1">
+                    <span>4s</span>
                     <span>10s</span>
-                    <span>20s</span>
                   </div>
                 </div>
 
@@ -474,10 +474,10 @@ const VideoMemento = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {/* Video Player - Real Video */}
+                  {/* Video Player - Real Video from Cloudinary */}
                   <div className="relative rounded-lg overflow-hidden bg-black aspect-video">
                     <video
-                      src={`http://localhost:8000${videoResult}`}
+                      src={videoResult}
                       controls
                       className="w-full h-full"
                       poster={previewUrl}
@@ -507,7 +507,7 @@ const VideoMemento = () => {
                   <Alert className="bg-green-50 border-green-200">
                     <CheckCircle2 className="w-4 h-4 text-green-600" />
                     <AlertDescription className="text-sm">
-                      <strong>Success!</strong> Your video has been generated using Gemini Veo 3 AI. 
+                      <strong>Success!</strong> Your video has been generated using Gemini Veo 3 AI and stored securely in the cloud. 
                       Click play to watch your Malaysian heritage video!
                     </AlertDescription>
                   </Alert>
@@ -530,7 +530,7 @@ const VideoMemento = () => {
                       className="w-full bg-heritage-gold hover:bg-heritage-gold/90"
                       onClick={() => {
                         const link = document.createElement('a');
-                        link.href = `http://localhost:8000${videoResult}`;
+                        link.href = videoResult;
                         link.download = videoResult.split('/').pop() || 'video.mp4';
                         link.click();
                       }}
