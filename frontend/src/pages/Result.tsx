@@ -24,7 +24,8 @@ const Result = () => {
     let data = "";
     switch (type) {
       case "photo":
-        data = sessionStorage.getItem("capturedImage") || "";
+        // Use enhanced image if available, otherwise fall back to captured image
+        data = sessionStorage.getItem("enhancedImage") || sessionStorage.getItem("capturedImage") || "";
         break;
       case "video":
         data = sessionStorage.getItem("capturedVideo") || "";

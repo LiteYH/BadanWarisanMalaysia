@@ -21,7 +21,7 @@ const AudioCapture = () => {
       toast({
         variant: "destructive",
         title: "Text Required",
-        description: "Please enter some text in Malay.",
+        description: "Please enter some text.",
       });
       return;
     }
@@ -84,18 +84,21 @@ const AudioCapture = () => {
               <div className="space-y-4">
                 <div className="bg-white/80 backdrop-blur-sm rounded-xl p-6 shadow-sm border border-heritage-gold/20">
                   <p className="text-[#1f2b3e] text-lg mb-4">
-                    Enter your text in Malay and we'll generate it with a beautiful voice!
+                    Enter your text in any language and we'll automatically translate it to Malay and generate it with a beautiful voice!
                   </p>
                   
                   <label className="text-[#1f2b3e] text-lg font-semibold mb-2 block text-left">
-                    Your Text in Malay:
+                    Your Text (Any Language):
                   </label>
                   <Textarea
                     value={malayText}
                     onChange={(e) => setMalayText(e.target.value)}
-                    placeholder="Tulis teks anda dalam Bahasa Melayu..."
+                    placeholder="Type your text in any language (English, Chinese, Tamil, etc.)..."
                     className="min-h-[120px] bg-white border-gray-300 text-[#1f2b3e] placeholder:text-gray-400 text-lg resize-none focus:ring-heritage-gold"
                   />
+                  <p className="text-sm text-gray-500 mt-2 text-left">
+                    💡 The text will be automatically translated to Malay before speech generation
+                  </p>
                 </div>
 
                 <Button

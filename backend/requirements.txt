@@ -20,7 +20,16 @@ numpy
 librosa
 soundfile
 
+# Translation
+deep-translator
+
+# Google Generative AI for image enhancement and video generation
+google-genai>=0.2.0
+google-generativeai
+Pillow
+
 # REAL Voice Cloning (requires Python 3.11 or lower)
-# If you're using Python 3.13+, you need to switch to Python 3.11
-TTS>=0.22.0
-transformers==4.33.0  # Fixed version for compatibility with TTS
+# COMMENTED OUT FOR PYTHON 3.13 - Voice cloning features disabled
+# If you need voice cloning, please use Python 3.11 or lower
+# TTS>=0.22.0
+# transformers==4.33.0  # Fixed version for compatibility with TTS
